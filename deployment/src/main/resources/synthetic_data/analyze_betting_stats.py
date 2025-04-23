@@ -21,14 +21,18 @@ def calculate_user_statistics(user_data):
     # Calculate net position (Payout - Turnover = Net Position)
     daily_stats['NetPosition'] = daily_stats['Payout'] - daily_stats['Turnover']
     
+    # Safe division function to handle zero division
+    def safe_divide(numerator, denominator, default=0):
+        return default if denominator == 0 else numerator / denominator
+    
     stats = {
         'NUM_BETTING_DAYS': len(daily_stats),
         'AVG_BETS_PER_DAY': round(daily_stats['NumberofBets'].mean(), 2),
         'AVG_TOTAL_STAKE_PER_DAY': round(daily_stats['Turnover'].mean(), 2),
         'AVG_TOTAL_PAYOUT_PER_DAY': round(daily_stats['Payout'].mean(), 2),
         'AVG_TOTAL_NET_POSITION_PER_DAY': round(daily_stats['NetPosition'].mean(), 2),
-        'AVG_STAKE_PER_BET': round(user_data['Turnover'].sum() / user_data['NumberofBets'].sum(), 2),
-        'NET_ROI': round((user_data['Turnover'].sum() - user_data['Hold'].sum() - user_data['Turnover'].sum()) / user_data['Turnover'].sum(), 2),
+        'AVG_STAKE_PER_BET': round(safe_divide(user_data['Turnover'].sum(), user_data['NumberofBets'].sum(), 0), 2),
+        'NET_ROI': round(safe_divide((user_data['Turnover'].sum() - user_data['Hold'].sum() - user_data['Turnover'].sum()), user_data['Turnover'].sum(), 0), 2),
         'MAX_STAKE_PER_DAY': round(daily_stats['Turnover'].max(), 2),
         'MIN_STAKE_PER_DAY': round(daily_stats['Turnover'].min(), 2),
         'STDDEV_STAKE_PER_DAY': daily_stats['Turnover'].std(),  # keeping full precision
@@ -42,102 +46,137 @@ def calculate_user_statistics(user_data):
     
     return stats
 
-def process_betting_data(input_file, output_file):
+
+def process_betting_data(betting_input_file, demographics_input_file, output_file):
     try:
-        print("Reading input file...")
+        print("Reading betting input file...")
         # First read everything as string
-        df = pd.read_csv(input_file, dtype=str)
+        betting_df = pd.read_csv(betting_input_file, dtype=str)
         
-        print("Converting data types...")
+        print("Reading demographics input file...")
+        # Read only USERID and RG_case columns from demographics file
+        demographics_df = pd.read_csv(demographics_input_file, usecols=['USERID', 'RG_case'], dtype={'USERID': str, 'RG_case': int})
+        
+        # Validate RG_case values
+        invalid_rg = demographics_df[~demographics_df['RG_case'].isin([0, 1])]
+        if not invalid_rg.empty:
+            print(f"Warning: Found {len(invalid_rg)} rows with invalid RG_case values. These should only be 0 or 1.")
+            demographics_df = demographics_df[demographics_df['RG_case'].isin([0, 1])]
+
+        print("\nAnalyzing missing values in betting data before conversion:")
+        print(betting_df.isnull().sum())
+        
+        print("\nConverting betting data types...")
         # Convert columns one by one with error handling
-        df['UserID'] = pd.to_numeric(df['UserID'], errors='coerce')
-        df['ProductType'] = pd.to_numeric(df['ProductType'], errors='coerce')
-        df['Turnover'] = pd.to_numeric(df['Turnover'], errors='coerce')
-        df['Hold'] = pd.to_numeric(df['Hold'], errors='coerce')
-        df['NumberofBets'] = pd.to_numeric(df['NumberofBets'], errors='coerce')
-        df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+        betting_df['UserID'] = pd.to_numeric(betting_df['UserID'], errors='coerce')
+        betting_df['ProductType'] = pd.to_numeric(betting_df['ProductType'], errors='coerce')
+        betting_df['Turnover'] = pd.to_numeric(betting_df['Turnover'], errors='coerce')
+        betting_df['Hold'] = pd.to_numeric(betting_df['Hold'], errors='coerce')
+        betting_df['NumberofBets'] = pd.to_numeric(betting_df['NumberofBets'], errors='coerce')
+        betting_df['Date'] = pd.to_datetime(betting_df['Date'], errors='coerce')
         
-        # Data validation
-        print("Validating data...")
-        if df.isnull().any().any():
-            print("Warning: Input file contains missing values. These will be excluded from analysis.")
-            df = df.dropna()
+        print("\nAnalyzing missing values after data type conversion:")
+        missing_counts = betting_df.isnull().sum()
+        print(missing_counts)
+        
+        # Data validation - only check critical identifying data
+        critical_columns = ['UserID', 'Date']
+        original_row_count = len(betting_df)
+        
+        print("\nChecking critical columns:", critical_columns)
+        missing_critical = betting_df[betting_df[critical_columns].isnull().any(axis=1)]
+        if not missing_critical.empty:
+            print(f"\nFound {len(missing_critical)} rows with missing critical data:")
+            for col in critical_columns:
+                missing_count = missing_critical[col].isnull().sum()
+                if missing_count > 0:
+                    print(f"- Missing {col}: {missing_count} rows")
             
-        # Ensure all numeric columns are positive
-        numeric_cols = ['Turnover', 'Hold', 'NumberofBets']
-        for col in numeric_cols:
-            invalid_rows = df[df[col] < 0]
-            if len(invalid_rows) > 0:
-                print(f"Warning: Found {len(invalid_rows)} rows with negative {col}. These will be excluded.")
-                df = df[df[col] >= 0]
+            betting_df = betting_df.dropna(subset=critical_columns)
+            print(f"Removed {original_row_count - len(betting_df)} rows with missing critical data")
+        
+        # Fill missing Turnover and NumberofBets with 0
+        print("\nFilling missing Turnover and NumberofBets with 0...")
+        betting_df['Turnover'] = betting_df['Turnover'].fillna(0)
+        betting_df['NumberofBets'] = betting_df['NumberofBets'].fillna(0)
+        betting_df['Hold'] = betting_df['Hold'].fillna(0)  # Also fill Hold with 0 for consistency
+        
+        # Ensure NumberofBets is not negative
+        invalid_bets = betting_df[betting_df['NumberofBets'] < 0]
+        if len(invalid_bets) > 0:
+            print(f"\nWarning: Found {len(invalid_bets)} rows with negative NumberofBets. Setting these to 0.")
+            betting_df.loc[betting_df['NumberofBets'] < 0, 'NumberofBets'] = 0
+        
+        # Ensure Turnover is not negative
+        invalid_turnover = betting_df[betting_df['Turnover'] < 0]
+        if len(invalid_turnover) > 0:
+            print(f"\nWarning: Found {len(invalid_turnover)} rows with negative Turnover. Setting these to 0.")
+            betting_df.loc[betting_df['Turnover'] < 0, 'Turnover'] = 0
+        
+        # Report on Hold values
+        negative_hold = betting_df[betting_df['Hold'] < 0]
+        if len(negative_hold) > 0:
+            print(f"\nFound {len(negative_hold)} rows with negative Hold (winning players)")
+            print(f"Hold range: {betting_df['Hold'].min():.2f} to {betting_df['Hold'].max():.2f}")
 
         # Get unique users
-        unique_users = df['UserID'].unique()
+        unique_users = betting_df['UserID'].unique()
         num_users = len(unique_users)
-        print(f"Number of unique UserIDs: {num_users:,}")
+        print(f"\nNumber of unique UserIDs: {num_users:,}")
         
         # Process each user
-        print("Calculating statistics for each user...")
+        print("\nCalculating statistics for each user...")
         all_stats = []
+        users_without_rg = 0
         
         for user_id in tqdm(unique_users, desc="Processing users"):
-            user_data = df[df['UserID'] == user_id].copy()
+            user_data = betting_df[betting_df['UserID'] == user_id].copy()
             try:
                 stats = calculate_user_statistics(user_data)
                 stats['UserID'] = user_id
+                
+                # Add RG_case for this user
+                user_rg = demographics_df[demographics_df['USERID'] == str(user_id)]
+                if not user_rg.empty:
+                    stats['RG_case'] = user_rg.iloc[0]['RG_case']
+                else:
+                    users_without_rg += 1
+                    stats['RG_case'] = None
+                
                 all_stats.append(stats)
             except Exception as e:
                 print(f"Warning: Error processing UserID {user_id}: {str(e)}")
                 continue
         
-        # Create output DataFrame
-        print("Creating output DataFrame...")
-        output_df = pd.DataFrame(all_stats)
+        if users_without_rg > 0:
+            print(f"\nWarning: {users_without_rg} users had no matching RG_case in demographics file")
         
-        # Reorder columns to put UserID first
-        columns = ['UserID'] + [col for col in output_df.columns if col != 'UserID']
-        output_df = output_df[columns]
+        # Convert to DataFrame and reorder columns to put RG_case after UserID
+        results_df = pd.DataFrame(all_stats)
+        cols = results_df.columns.tolist()
+        cols.remove('UserID')
+        cols.remove('RG_case')
+        cols = ['UserID', 'RG_case'] + cols
+        results_df = results_df[cols]
         
-        # Sort by UserID
-        print("Sorting data...")
-        output_df = output_df.sort_values('UserID')
+        # Save results
+        print(f"\nSaving results to {output_file}...")
+        results_df.to_csv(output_file, index=False)
+        print("Analysis complete!")
         
-        # Write to file
-        print("Writing to file...")
-        output_df.to_csv(output_file, index=False, float_format='%.2f')  # format all floats to 2 decimal places
+        return results_df
         
-        # Overwrite the standard deviation columns with full precision
-        output_df_full = pd.DataFrame(all_stats)
-        std_columns = ['STDDEV_STAKE_PER_DAY', 'STDDEV_PAYOUT_PER_DAY', 'STDDEV_NET_POSITION_PER_DAY']
-        
-        # Read back the file and update standard deviation columns
-        final_df = pd.read_csv(output_file)
-        for col in std_columns:
-            final_df[col] = output_df_full[col]
-        
-        # Write the final version with mixed precision
-        final_df.to_csv(output_file, index=False)
-        
-        print(f"Processing complete. Generated statistics for {len(output_df):,} users in {output_file}")
-        
-        # Print some basic statistics about the output
-        print("\nSummary statistics:")
-        print(f"Average number of betting days per user: {output_df['NUM_BETTING_DAYS'].mean():.2f}")
-        print(f"Average ROI across all users: {output_df['NET_ROI'].mean():.2f}")
-        
-    except FileNotFoundError:
-        print("Error: Input file not found")
     except Exception as e:
-        print(f"An error occurred: {str(e)}")
-        import traceback
-        print(traceback.format_exc())
+        print(f"Error processing data: {str(e)}")
+        raise
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print("Usage: python analyze_betting_stats.py input_file output_file")
-        print("Example: python analyze_betting_stats.py raw_dataset_II betting_statistics")
+    if len(sys.argv) != 4:
+        print("Usage: python analyze_betting_stats.py betting_input_file demographics_input_file output_file")
+        print("Example: python analyze_betting_stats.py raw_dataset_II demographics_data betting_statistics")
         sys.exit(1)
     
-    input_file = sys.argv[1]
-    output_file = sys.argv[2]
-    process_betting_data(input_file, output_file)
+    betting_input_file = sys.argv[1]
+    demographics_input_file = sys.argv[2]
+    output_file = sys.argv[3]
+    process_betting_data(betting_input_file, demographics_input_file, output_file)
