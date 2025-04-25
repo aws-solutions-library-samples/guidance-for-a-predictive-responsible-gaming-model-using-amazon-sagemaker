@@ -5,7 +5,7 @@ import numpy as np
 from tqdm import tqdm
 import sys
 
-def calculate_user_statistics(user_data):
+def calculate_user_statistics(user_data, user_wagers):
     """Calculate statistics for a single user's betting data."""
     
     # Calculate daily aggregates first
@@ -25,6 +25,15 @@ def calculate_user_statistics(user_data):
     def safe_divide(numerator, denominator, default=0):
         return default if denominator == 0 else numerator / denominator
     
+    # Calculate new time-based stats
+    late_night_wagers = user_wagers[user_wagers['Hour'].between(0, 3, inclusive='right')]
+    evening_wagers = user_wagers[user_wagers['Hour'].between(20, 23, inclusive='right')]
+    
+    # Calculate win/loss stats (assuming a win is when Hold is negative)
+    total_bets = user_data['NumberofBets'].sum()
+    wins = len(user_data[user_data['Hold'] < 0])
+    losses = total_bets - wins
+    
     stats = {
         'NUM_BETTING_DAYS': len(daily_stats),
         'AVG_BETS_PER_DAY': round(daily_stats['NumberofBets'].mean(), 2),
@@ -41,13 +50,18 @@ def calculate_user_statistics(user_data):
         'STDDEV_PAYOUT_PER_DAY': daily_stats['Payout'].std(),  # keeping full precision
         'MAX_NET_POSITION_PER_DAY': round(daily_stats['NetPosition'].max(), 2),
         'MIN_NET_POSITION_PER_DAY': round(daily_stats['NetPosition'].min(), 2),
-        'STDDEV_NET_POSITION_PER_DAY': daily_stats['NetPosition'].std()  # keeping full precision
+        'STDDEV_NET_POSITION_PER_DAY': daily_stats['NetPosition'].std(),  # keeping full precision
+        'AVG_PRICE_PER_BET': round(user_wagers['Odds'].mean(), 3),
+        'TOTAL_LATE_BETS_004': len(late_night_wagers),
+        'TOTAL_LATE_BETS_2024': len(evening_wagers),
+        'TOTAL_WINS': wins,
+        'TOTAL_LOSSES': losses,
+        'WIN_RATIO': round(wins / total_bets if total_bets > 0 else 0, 3)
     }
     
     return stats
 
-
-def process_betting_data(betting_input_file, demographics_input_file, output_file):
+def process_betting_data(betting_input_file, demographics_input_file, wager_details_input_file, output_file):
     try:
         print("Reading betting input file...")
         # First read everything as string
@@ -62,6 +76,54 @@ def process_betting_data(betting_input_file, demographics_input_file, output_fil
         if not invalid_rg.empty:
             print(f"Warning: Found {len(invalid_rg)} rows with invalid RG_case values. These should only be 0 or 1.")
             demographics_df = demographics_df[demographics_df['RG_case'].isin([0, 1])]
+
+        # read in the synthetic wagering data
+        print("Reading wager details input file...")
+        # Initialize an empty list to store chunks
+        chunks = []
+        chunk_size = 100000  # Adjust this value based on your memory constraints
+
+        # Create a spinner for the chunked reading
+        with tqdm(desc="Loading wager details", unit="chunks") as pbar:
+            # Read the CSV in chunks
+            for chunk in pd.read_csv(wager_details_input_file, 
+                                    dtype={
+                                        'UserID': str,
+                                        'Date': str,
+                                        'Time': str,
+                                        'Odds': float
+                                    },
+                                    chunksize=chunk_size):
+                chunks.append(chunk)
+                pbar.update(1)
+
+        # Combine all chunks
+        print("\nCombining chunks...")
+        wager_df = pd.concat(chunks, ignore_index=True)
+
+        # Convert Date and Time columns to datetime with progress bar
+        print("Converting datetime...")
+        total_rows = len(wager_df)
+        
+        # Process datetime conversion in chunks for better memory management and progress tracking
+        chunk_size = 100000
+        num_chunks = (total_rows + chunk_size - 1) // chunk_size
+        
+        with tqdm(total=total_rows, desc="Processing datetime") as pbar:
+            for i in range(0, total_rows, chunk_size):
+                chunk_end = min(i + chunk_size, total_rows)
+                chunk_slice = slice(i, chunk_end)
+                
+                # Convert datetime for this chunk
+                wager_df.loc[chunk_slice, 'DateTime'] = pd.to_datetime(
+                    wager_df.loc[chunk_slice, 'Date'] + ' ' + wager_df.loc[chunk_slice, 'Time']
+                )
+                
+                # Update hour for this chunk
+                wager_df.loc[chunk_slice, 'Hour'] = wager_df.loc[chunk_slice, 'DateTime'].dt.hour
+                
+                # Update progress bar
+                pbar.update(chunk_end - i)
 
         print("\nAnalyzing missing values in betting data before conversion:")
         print(betting_df.isnull().sum())
@@ -118,8 +180,9 @@ def process_betting_data(betting_input_file, demographics_input_file, output_fil
         if len(negative_hold) > 0:
             print(f"\nFound {len(negative_hold)} rows with negative Hold (winning players)")
             print(f"Hold range: {betting_df['Hold'].min():.2f} to {betting_df['Hold'].max():.2f}")
-
-        # Get unique users
+        
+        
+                # Get unique users
         unique_users = betting_df['UserID'].unique()
         num_users = len(unique_users)
         print(f"\nNumber of unique UserIDs: {num_users:,}")
@@ -129,24 +192,39 @@ def process_betting_data(betting_input_file, demographics_input_file, output_fil
         all_stats = []
         users_without_rg = 0
         
-        for user_id in tqdm(unique_users, desc="Processing users"):
-            user_data = betting_df[betting_df['UserID'] == user_id].copy()
-            try:
-                stats = calculate_user_statistics(user_data)
-                stats['UserID'] = user_id
-                
-                # Add RG_case for this user
-                user_rg = demographics_df[demographics_df['USERID'] == str(user_id)]
-                if not user_rg.empty:
-                    stats['RG_case'] = user_rg.iloc[0]['RG_case']
-                else:
-                    users_without_rg += 1
-                    stats['RG_case'] = None
-                
-                all_stats.append(stats)
-            except Exception as e:
-                print(f"Warning: Error processing UserID {user_id}: {str(e)}")
-                continue
+        # Create a progress bar with more information
+        with tqdm(total=num_users, desc="Processing users", 
+                 unit="users", ncols=100,
+                 bar_format='{l_bar}{bar}| {n_fmt}/{total_fmt} users [{elapsed}<{remaining}]') as pbar:
+            
+            # Pre-group wager data by UserID for faster lookup
+            wager_groups = dict(tuple(wager_df.groupby('UserID')))
+            
+            for user_id in unique_users:
+                try:
+                    user_data = betting_df[betting_df['UserID'] == user_id].copy()
+                    # More efficient lookup from pre-grouped data
+                    user_wagers = wager_groups.get(str(user_id), pd.DataFrame()).copy()
+                    
+                    stats = calculate_user_statistics(user_data, user_wagers)
+                    stats['UserID'] = user_id
+                    
+                    # Add RG_case for this user
+                    user_rg = demographics_df[demographics_df['USERID'] == str(user_id)]
+                    if not user_rg.empty:
+                        stats['RG_case'] = user_rg.iloc[0]['RG_case']
+                    else:
+                        users_without_rg += 1
+                        stats['RG_case'] = None
+                    
+                    all_stats.append(stats)
+                    
+                except Exception as e:
+                    print(f"\nWarning: Error processing UserID {user_id}: {str(e)}")
+                    continue
+                finally:
+                    pbar.update(1)
+        
         
         if users_without_rg > 0:
             print(f"\nWarning: {users_without_rg} users had no matching RG_case in demographics file")
@@ -171,12 +249,13 @@ def process_betting_data(betting_input_file, demographics_input_file, output_fil
         raise
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        print("Usage: python analyze_betting_stats.py betting_input_file demographics_input_file output_file")
-        print("Example: python analyze_betting_stats.py raw_dataset_II demographics_data betting_statistics")
+    if len(sys.argv) != 5:
+        print("Usage: python analyze_betting_stats.py betting_input_file demographics_input_file wager_details_input_file output_file")
+        print("Example: python analyze_betting_stats.py raw_dataset_II demographics_data synthetic_wager_data betting_statistics")
         sys.exit(1)
     
     betting_input_file = sys.argv[1]
     demographics_input_file = sys.argv[2]
-    output_file = sys.argv[3]
-    process_betting_data(betting_input_file, demographics_input_file, output_file)
+    wager_details_input_file = sys.argv[3]
+    output_file = sys.argv[4]
+    process_betting_data(betting_input_file, demographics_input_file, wager_details_input_file, output_file)
