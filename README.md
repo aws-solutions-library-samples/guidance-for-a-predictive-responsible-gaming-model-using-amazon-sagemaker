@@ -1,5 +1,4 @@
-# Guidance for A machine learning platform built on AWS SageMaker for responsible gaming predictions
-
+# Guidance for a Predictive Responsible Gaming Model Using Amazon SageMaker
 
 ## Table of Contents
 
@@ -7,11 +6,15 @@
     - [Cost](#cost)
 2. [Prerequisites](#prerequisites)
     - [Operating System](#operating-system)
+    - [Python Requirements](#python-requirements)
+    - [Third-Party Tools](#third-party-tools)
+    - [AWS CDK Bootstrap](#aws-cdk-bootstrap)
 3. [Deployment Steps](#deployment-steps)
 4. [Deployment Validation](#deployment-validation)
-5. [Running the Guidance](#running-the-guidance)
-6. [Next Steps](#next-steps)
-7. [Cleanup](#cleanup)
+5. [Data Preparation](#data-preparation)
+6. [Running the Guidance](#running-the-guidance)
+7. [Next Steps](#next-steps)
+8. [Cleanup](#cleanup)
 
 ***Optional***
 
@@ -20,10 +23,10 @@
 
 ## Overview
 
-This platform provides a complete infrastructure for deploying machine learning models focused on responsible gaming. It leverages AWS SageMaker Domain with custom JupyterLab environments and necessary AWS resources for ML workloads.
-It is a Maven based project, so you can open this project with any Maven compatible Java IDE to build and run.
+This project provides complete infrastructure for training and deploying a machine learning model for predicting problematic gambling behavior. It uses It allows the user to create an Amazon SageMaker Domain with custom JupyterLab environments and necessary AWS resources for ML workloads. It is a Maven based project, so you can open this project with any Maven compatible Java IDE to build and run.
 
-The architecture of the guidance if the following:
+The reference architecture of the guidance is shown below:
+
 
 ![Alt text](assets/resp_gaming.png)
 
@@ -45,7 +48,7 @@ The platform includes:
 
 ### Cost
 
-You are responsible for the cost of the AWS services used while running this Guidance. As of April 2024, the cost for running this Guidance with the default settings in the US East (N. Virginia) is approximately $10.5 per month for training the model.
+You are responsible for the cost of the AWS services used while running this Guidance. As of April 2024, the cost for running this Guidance with the default settings in the US East (N. Virginia) is approximately $10.50 per month for training the model.
 
 We recommend creating a [Budget](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) through [AWS Cost Explorer](https://aws.amazon.com/aws-cost-management/aws-cost-explorer/) to help manage costs. Prices are subject to change. For full details, refer to the pricing webpage for each AWS service used in this Guidance.
 
@@ -62,12 +65,21 @@ The following table provides a sample cost breakdown for deploying this Guidance
 
 ### Operating System
 
-These deployment instructions are OS agnostic since it is a cdk java-based project. As soon as you have installed the required tools, you should be able to deploy the project
+With the exception of the Python data preparation, these deployment instructions are OS agnostic since it is an AWS Cloud Development Kit (AWS CDK) Java-based project. As soon as you have installed the required tools, you should be able to deploy the project
 
+### Python Requirements
 
-### Third-party tools
+- Python 3.7 or later
+- pip (Python package installer)
 
-This is a cdk project, so in order to build it, and deploy the resources the following tools are needed:
+Ensure Python is installed and added to your system PATH
+   ```bash
+   python --version  # Verify Python installation
+   ```
+   
+### Third-Party Tools
+
+This is an AWS CDK project, so in order to build it, and deploy the resources the following tools are needed:
 - Java 17 or later
 - Apache Maven 3.8.6 or later
 - CDK 2.177 or later
@@ -75,7 +87,7 @@ This is a cdk project, so in order to build it, and deploy the resources the fol
 - aws CLI 2.23.9 or later
 
 
-### aws cdk bootstrap
+### AWS CDK Bootstrap
 
 This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perform the  bootstrapping process described [here](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html)
 
@@ -89,19 +101,24 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
    ```bash
    cd <repo-name>
    ```
-3. Install dependencies:
+3. Install Python dependencies:
+   ```bash
+   cd deployment/src/main/resources/synthetic_data
+   pip install -r requirements.txt
+   ```
+4. Install project dependencies:
    ```bash
    mvn clean package #compile and run
    ```
-4. Get the synthesized CloudFormation template
+5. Get the synthesized CloudFormation template
    ```bash
    cdk synth
    ```
-5. Deploy the stack to your default AWS account and region
+6. Deploy the stack to your default AWS account and region
    ```bash
    cdk deploy
    ```
-6. Other Useful commands
+7. Other Useful commands
    ```bash
    cdk ls       #list all stacks in the app
    cdk diff     #compare deployed stack with current state
@@ -116,11 +133,42 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
 6. Capture the domain name created by running this CLI command ```aws apigateway ............```
 
 
+
 ## Deployment Validation
 
 * Open CloudFormation console and verify the status of the template with the name starting with xxxxxx.
 * If deployment is successful, you should see an active SageMaker Domain with the name starting with <xxxxx> in        the SageMaker AI console.
 *  Run the following CLI command to validate the deployment: ```aws cloudformation describe xxxxxxxxxxxxx```
+
+## Data Preparation
+
+Before training the model, you'll need to prepare the training data through the following steps:
+
+### 1. Download Source Data
+Download the following datasets from [The Transparency Project](http://www.thetransparencyproject.org/download_index.php) study "Behavioral Characteristics of Internet Gamblers Who Trigger Corporate Responsible Gambling Interventions":
+- Raw Dataset 1 - Demographics
+- Raw Dataset 2 - Daily Aggregates
+
+Save both files to the `deployment/src/main/resources/synthetic_data` directory.
+
+### 2. Generate Synthetic Wager Data
+Create synthetic individual bet data from the daily aggregates using the `generate_bets.py` script:
+
+```bash
+cd deployment/src/main/resources/synthetic_data
+python generate_bets.py raw_dataset_II synthetic_output
+```
+### 3. Create Training Dataset
+Combine the demographic data, daily aggregates, and synthetic wagers to create the final training dataset:
+```bash
+python analyze_betting_stats.py raw_dataset_II demographics_data synthetic_wager_data betting_statistics
+```
+###4. Upload to S3
+Upload the generated training dataset to your S3 bucket:
+```bash
+aws s3 cp betting_statistics s3://your-bucket-name/training-data/
+```
+Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored.
 
 
 ## Running the Guidance
