@@ -66,16 +66,6 @@ The following table provides a sample cost breakdown for deploying this Guidance
 ### Operating System
 
 With the exception of the Python data preparation, these deployment instructions are OS agnostic since it is an AWS Cloud Development Kit (AWS CDK) Java-based project. As soon as you have installed the required tools, you should be able to deploy the project
-
-### Python Requirements
-
-- Python 3.7 or later
-- pip (Python package installer)
-
-Ensure Python is installed and added to your system PATH
-   ```bash
-   python --version  # Verify Python installation
-   ```
    
 ### Third-Party Tools
 
@@ -85,6 +75,14 @@ This is an AWS CDK project, so in order to build it, and deploy the resources th
 - CDK 2.177 or later
 - npm 11.3.0 or later
 - aws CLI 2.23.9 or later
+- Python 3.7 or later
+- pip (Python package installer)
+
+Ensure Python is installed and added to your system PATH
+
+```bash
+  python --version
+```
 
 
 ### AWS CDK Bootstrap
@@ -99,24 +97,24 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
    ```
 2. cd to the repo folder 
    ```bash
-   cd <repo-name>
+   cd <repo-name>/deployment
    ```
-3. Install Python dependencies:
+3. Install project dependencies:
    ```bash
-   cd deployment/src/main/resources/synthetic_data
-   pip install -r requirements.txt
+   mvn clean package
    ```
-4. Install project dependencies:
-   ```bash
-   mvn clean package #compile and run
-   ```
-5. Get the synthesized CloudFormation template
+4. Get the synthesized CloudFormation template
    ```bash
    cdk synth
    ```
-6. Deploy the stack to your default AWS account and region
+5. Deploy the stack to your default AWS account and region
    ```bash
    cdk deploy
+   ```
+6. Install Python dependencies:
+   ```bash
+   cd ../source
+   pip install -r requirements.txt
    ```
 7. Other Useful commands
    ```bash
@@ -149,24 +147,23 @@ Download the following datasets from [The Transparency Project](http://www.thetr
 - Raw Dataset 1 - Demographics
 - Raw Dataset 2 - Daily Aggregates
 
-Save both files to the `deployment/src/main/resources/synthetic_data` directory.
+Save both files to the `source/` directory.
 
 ### 2. Generate Synthetic Wager Data
 Create synthetic individual bet data from the daily aggregates using the `generate_bets.py` script:
-
 ```bash
-cd deployment/src/main/resources/synthetic_data
-python generate_bets.py raw_dataset_II synthetic_output
+  cd source
+  python generate_bets.py raw_dataset_II_daily_aggregates synthetic_output
 ```
 ### 3. Create Training Dataset
 Combine the demographic data, daily aggregates, and synthetic wagers to create the final training dataset:
 ```bash
-python analyze_betting_stats.py raw_dataset_II demographics_data synthetic_wager_data betting_statistics
+  python analyze_betting_stats.py raw_dataset_II raw_dataset_I_demographics_data synthetic_output (previously generated file) betting_statistics
 ```
 ###4. Upload to S3
 Upload the generated training dataset to your S3 bucket:
 ```bash
-aws s3 cp betting_statistics s3://your-bucket-name/training-data/
+  aws s3 cp betting_statistics s3://your-bucket-name/training-data/
 ```
 Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored.
 
@@ -201,6 +198,6 @@ In order to clean up the resources created do the following steps
 
 ## Authors
 
-- Mike Reaves <mreaves@amazon.com>
-- Konstantina Mavrodimitraki <kmavrodi@amazon.com>
-- Dimitrios Papageorgiou <dpapageo@mazon.com>
+- [Mike Reaves](mailto:mreaves@amazon.com)
+- [Konstantina Mavrodimitraki](mailto:kmavrodi@amazon.com)
+- [Dimitrios Papageorgiou](mailto:dpapageo@mazon.com)

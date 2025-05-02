@@ -65,11 +65,19 @@ def process_betting_data(betting_input_file, demographics_input_file, wager_deta
     try:
         print("Reading betting input file...")
         # First read everything as string
-        betting_df = pd.read_csv(betting_input_file, dtype=str)
+        betting_df = pd.read_csv(
+            betting_input_file,
+            delim_whitespace=True,
+            dtype=str,
+            on_bad_lines="skip"
+        )
         
         print("Reading demographics input file...")
         # Read only USERID and RG_case columns from demographics file
-        demographics_df = pd.read_csv(demographics_input_file, usecols=['USERID', 'RG_case'], dtype={'USERID': str, 'RG_case': int})
+        demographics_df = pd.read_csv(demographics_input_file,
+                                      usecols=['USERID', 'RG_case'],
+                                      delim_whitespace=True,
+                                      dtype={'USERID': str, 'RG_case': int})
         
         # Validate RG_case values
         invalid_rg = demographics_df[~demographics_df['RG_case'].isin([0, 1])]

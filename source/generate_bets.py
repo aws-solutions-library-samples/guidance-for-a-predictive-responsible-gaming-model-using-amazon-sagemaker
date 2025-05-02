@@ -22,10 +22,9 @@ def process_betting_data(input_file, output_file):
         # Read space-delimited file with error handling
         df = pd.read_csv(
             input_file, 
-            delim_whitespace=True, 
+            delim_whitespace=True,
             dtype=str,
-            error_bad_lines=False,  # Skip bad lines
-            warn_bad_lines=True     # Warn about skipped lines
+            on_bad_lines="skip"
         )
         
         print(f"Initial shape of dataframe: {df.shape}")
