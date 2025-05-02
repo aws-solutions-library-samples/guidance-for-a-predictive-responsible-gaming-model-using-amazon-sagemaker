@@ -19,19 +19,44 @@ def format_date(date):
 def process_betting_data(input_file, output_file):
     try:
         print("Reading input file...")
-        df = pd.read_csv(input_file, dtype=str)
+        # Read space-delimited file with error handling
+        df = pd.read_csv(
+            input_file, 
+            delim_whitespace=True, 
+            dtype=str,
+            error_bad_lines=False,  # Skip bad lines
+            warn_bad_lines=True     # Warn about skipped lines
+        )
         
-        # Convert columns
+        print(f"Initial shape of dataframe: {df.shape}")
+        
+        # Select only the columns we need
+        required_columns = ['UserID', 'Date', 'ProductType', 'Turnover', 'Hold', 'NumberofBets']
+        
+        # Verify required columns exist
+        missing_columns = [col for col in required_columns if col not in df.columns]
+        if missing_columns:
+            print(f"Error: Missing required columns: {missing_columns}")
+            print("Available columns:", df.columns.tolist())
+            return
+            
+        # Select only the columns we need
+        df = df[required_columns]
+        
+        print(f"Shape after selecting required columns: {df.shape}")
+        
         print("Converting data types...")
+        # Convert columns
         df['UserID'] = pd.to_numeric(df['UserID'], errors='coerce')
         df['ProductType'] = pd.to_numeric(df['ProductType'], errors='coerce')
         df['Turnover'] = pd.to_numeric(df['Turnover'], errors='coerce')
         df['Hold'] = pd.to_numeric(df['Hold'], errors='coerce')
         df['NumberofBets'] = pd.to_numeric(df['NumberofBets'], errors='coerce')
-        df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+        df['Date'] = pd.to_datetime(df['Date'], format='%m/%d/%Y', errors='coerce')
         
         # Remove any rows with NaN values
         df = df.dropna()
+        print(f"Shape after removing NaN values: {df.shape}")
         
         # Convert NumberofBets to integer
         df['NumberofBets'] = df['NumberofBets'].astype(int)
