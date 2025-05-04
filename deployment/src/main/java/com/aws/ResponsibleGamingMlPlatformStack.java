@@ -189,10 +189,10 @@ public class ResponsibleGamingMlPlatformStack extends Stack {
         sagemakerRole.addToPolicy(PolicyStatement.Builder.create()
                 .effect(Effect.ALLOW)
                 .actions(S_3_PERMISSIONS_LIST)
-                .resources(List.of(bucket.getBucketArn(), bucket.arnForObjects(NOTEBOOKS_FOLDER_PATH + NOTEBOOK_FILE_PATH),
-                        bucket.arnForObjects(RAW_DATA_FOLDER_PATH + "*"),
-                        bucket.arnForObjects(RAW_DATA_FOLDER_PATH + "train/train.csv"),
-                        bucket.arnForObjects(RAW_DATA_FOLDER_PATH + "validation/validation.csv")))
+                .resources(List.of(bucket.getBucketArn(), bucket.arnForObjects(TRAINING_DATA_FOLDER_PATH + NOTEBOOK_FILE_PATH),
+                        bucket.arnForObjects(TRAINING_DATA_FOLDER_PATH + "*"),
+                        bucket.arnForObjects(TRAINING_DATA_FOLDER_PATH + "train/train.csv"),
+                        bucket.arnForObjects(TRAINING_DATA_FOLDER_PATH + "validation/validation.csv")))
                 .build());
 
         addSuppressionForDataUploadToS3Bucket(sagemakerRole.getNode(), "Responsible-Gaming-ML-Platform-Stack/SageMakerExecutionRole/DefaultPolicy");
@@ -237,19 +237,11 @@ public class ResponsibleGamingMlPlatformStack extends Stack {
                 .serverAccessLogsPrefix("logs/")
                 .build();
 
-        URL rawData = ResponsibleGamingMlPlatformStack.class.getClassLoader().getResource(RAW_DATA_PATH);
-        BucketDeployment.Builder.create(this, DEPLOY_RAW_DATA)
-                .sources(List.of(Source.asset(rawData.getPath())))
-                .destinationBucket(bucket)
-                .destinationKeyPrefix(RAW_DATA_PATH)
-                .build();
-
-
-        URL notebooks = ResponsibleGamingMlPlatformStack.class.getClassLoader().getResource(NOTEBOOKS_PATH);
+        URL notebooks = ResponsibleGamingMlPlatformStack.class.getClassLoader().getResource(TRAINING_DATA_PATH);
         BucketDeployment.Builder.create(this, DEPLOY_NOTEBOOK)
                 .sources(List.of(Source.asset(notebooks.getPath())))
                 .destinationBucket(bucket)
-                .destinationKeyPrefix(NOTEBOOKS_PATH)
+                .destinationKeyPrefix(TRAINING_DATA_PATH)
                 .build();
 
         addSuppressionForDataUploadToS3Bucket(this.getNode(), "Responsible-Gaming-ML-Platform-Stack/Custom::CDKBucketDeployment");

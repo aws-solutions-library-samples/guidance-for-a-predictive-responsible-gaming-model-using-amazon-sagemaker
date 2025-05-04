@@ -25,6 +25,41 @@
 
 This project provides complete infrastructure for training and deploying a machine learning model for predicting problematic gambling behavior. It uses It allows the user to create an Amazon SageMaker Domain with custom JupyterLab environments and necessary AWS resources for ML workloads. It is a Maven based project, so you can open this project with any Maven compatible Java IDE to build and run.
 
+The betting and gaming industry requires accurate detection of problematic play signals to protect players and maintain regulatory compliance. Late identification of at-risk players damages both player welfare and industry reputation. Traditional monitoring methods detect issues after harm occurs, leading to regulatory penalties and erosion of public trust.
+
+AWS's artificial intelligence and machine learning capabilities enable automated, data-driven detection of at-risk players. This solution processes player behavioral and financial data to identify concerning patterns through a machine learning model deployed on Amazon SageMaker.
+The model analyzes the following key metrics:
+
+|Metric|Description|
+|------|-----------|
+|NUM_BETTING_DAYS|Number of distinct days on which the user placed bets|
+|AVG_BETS_PER_DAY|Average number of bets placed per day|
+|AVG_TOTAL_STAKE_PER_DAY|Average total amount staked per day|
+|AVG_TOTAL_PAYOUT_PER_DAY|Average total payout received per day|
+|AVG_TOTAL_NET_POSITION_PER_DAY|Average daily net position (winnings minus losses)|
+|AVG_STAKE_PER_BET|Average amount staked per individual bet|
+|AVG_PRICE_PER_BET|Average odds (price) of bets placed|
+|TOTAL_LATE_BETS_0004|Total number of bets placed between midnight and 4 AM|
+|TOTAL_LATE_BETS_2024|Total number of bets placed between 8 PM and midnight|
+|TOTAL_WINS|Total number of winning bets|
+|TOTAL_LOSSES|Total number of losing bets|
+|NET_ROI|Net Return on Investment (total net position divided by total amount staked)|
+|MAX_STAKE_PER_DAY|Maximum amount staked in a single day|
+|MIN_STAKE_PER_DAY|Minimum amount staked in a single day|
+|STDDEV_STAKE_PER_DAY|Standard deviation of daily stake amounts|
+|MAX_PAYOUT_PER_DAY|Maximum payout received in a single day|
+|MIN_PAYOUT_PER_DAY|Minimum payout received in a single day|
+|STDDEV_PAYOUT_PER_DAY|Standard deviation of daily payout amounts|
+|MAX_NET_POSITION_PER_DAY|Maximum net position (profit or loss) in a single day|
+|MIN_NET_POSITION_PER_DAY|Minimum net position (profit or loss) in a single day|
+|STDDEV_NET_POSITION_PER_DAY|Standard deviation of daily net positions|
+|WIN_RATIO|Ratio of winning bets to total bets placed|
+
+
+The solution generates real-time risk assessments, allowing compliance teams to intervene immediately when the model identifies concerning patterns. This automation augments existing responsible gaming controls and strengthens regulatory compliance frameworks.
+
+The provided data schema captures essential player behavior indicators. Organizations can extend these parameters based on their specific requirements and available data to optimize model performance.
+
 The reference architecture of the guidance is shown below:
 
 

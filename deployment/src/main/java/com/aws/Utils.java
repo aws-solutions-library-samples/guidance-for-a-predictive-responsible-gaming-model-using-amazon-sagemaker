@@ -33,12 +33,12 @@ public class Utils {
 
     static void replaceInFile(String filePath, String outputPath, String replacement) {
         URL rootPath = Utils.class.getClassLoader().getResource("");
-        File directory = new File(rootPath.getPath() + NOTEBOOKS_FOLDER_PATH);
+        File directory = new File(rootPath.getPath() + TRAINING_DATA_FOLDER_PATH);
         if(!directory.mkdirs()) {
             logger.error("Error creating folder or writing file: " + directory);
         }
 
-        String notebookOutputPath = rootPath.getPath() + NOTEBOOKS_FOLDER_PATH + outputPath;
+        String notebookOutputPath = rootPath.getPath() + TRAINING_DATA_FOLDER_PATH + outputPath;
         try (BufferedReader reader = new BufferedReader(new FileReader(filePath));
              PrintWriter writer = new PrintWriter(new FileWriter(notebookOutputPath))) {
 
