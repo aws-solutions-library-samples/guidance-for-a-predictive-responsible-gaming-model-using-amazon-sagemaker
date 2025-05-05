@@ -27,7 +27,7 @@ This project provides complete infrastructure for training and deploying a machi
 
 The betting and gaming industry requires accurate detection of problematic play signals to protect players and maintain regulatory compliance. Late identification of at-risk players damages both player welfare and industry reputation. Traditional monitoring methods detect issues after harm occurs, leading to regulatory penalties and erosion of public trust.
 
-AWS's artificial intelligence and machine learning capabilities enable automated, data-driven detection of at-risk players. This solution processes player behavioral and financial data to identify concerning patterns through a machine learning model deployed on Amazon SageMaker.
+AWS's AI/ML services enable automated, data-driven detection of at-risk players. This solution processes player behavioral and financial data to identify concerning patterns through a machine learning model deployed on Amazon SageMaker.
 The model analyzes the following key metrics:
 
 |Metric|Description|
@@ -193,14 +193,17 @@ Create synthetic individual bet data from the daily aggregates using the `genera
 ### 3. Create Training Dataset
 Combine the demographic data, daily aggregates, and synthetic wagers to create the final training dataset:
 ```bash
-  python analyze_betting_stats.py raw_dataset_II raw_dataset_I_demographics_data synthetic_output (previously generated file) betting_statistics
+  python analyze_betting_stats.py raw_dataset_II raw_dataset_I_demographics_data synthetic_output  betting_statistics
 ```
-###4. Upload to S3
+- synthetic_output is previously generated file
+- betting_statistics if the output file. If you select different name you have to update the cell of the notebook which reads its data 
+
+### 4. Upload to S3
 Upload the generated training dataset to your S3 bucket:
 ```bash
   aws s3 cp betting_statistics s3://your-bucket-name/training-data/
 ```
-Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored.
+Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code and you can get the name fro the AWS console
 
 
 ## Running the Guidance
