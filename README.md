@@ -95,6 +95,11 @@ The following table provides a sample cost breakdown for deploying this Guidance
 |------------------|------------------------------------------------------------------|------------|
 | Amazon S3        | 1 GB per month, 1000 PUT request and 1000 GET requests per month | $ 0.03     |
 | Amazon SageMaker | 1 user, 8 hours per day and 10 training jobs per month           | $ 10.46    |
+| Amazon SageMaker | Serverless Inference, 10.000 requests with 100ms duration per request | $ 0.02    |
+| Amazon SageMaker | Real-time Inference, 1 model deployed, 1 model per endpoint, 1 instance per endpoint, 24 hours per day, 30 days per month (ml.c4.2xlarge) | $ 344.16    |
+
+### **Important**
+**Remember to delete any deployed SageMaker endpoints when not in use to avoid unnecessary charges.** 
 
 ## Prerequisites
 
@@ -162,7 +167,7 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
 
 1. Clone the repo using command ```git clone xxxxxxxxxx```
 2. cd to the repo folder ```cd <repo-name>```
-3. Install packages in requirements using command ```pip install requirement.txt```
+3. Install packages in requirements using command ```pip install -r requirement.txt```
 4. Edit content of **file-name** and replace **s3-bucket** with the bucket name in your account.
 5. Run this command to deploy the stack ```cdk deploy``` 
 6. Capture the domain name created by running this CLI command ```aws apigateway ............```
