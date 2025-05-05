@@ -146,9 +146,11 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
    ```bash
    cdk deploy
    ```
-6. Install Python dependencies:
+6. Create a Python virtual environemnt and Install Python dependencies:
    ```bash
    cd ../source
+   python -m venv myenv # create the Python virtual environment
+   source myenv/bin/activate # activate the virtual environment
    pip install -r requirements.txt
    ```
 7. Other Useful commands
