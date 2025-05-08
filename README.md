@@ -23,7 +23,7 @@
 
 ## Overview
 
-This project provides complete infrastructure for training and deploying a machine learning model for predicting problematic gambling behavior. It uses It allows the user to create an Amazon SageMaker Domain with custom JupyterLab environments and necessary AWS resources for ML workloads. It is a Maven based project, so you can open this project with any Maven compatible Java IDE to build and run.
+This project provides complete infrastructure for training and deploying a machine learning model for predicting problematic gambling behavior. It allows the user to create an Amazon SageMaker Domain with custom JupyterLab environments and necessary AWS resources for ML workloads. It is a Maven based project, so you can open this project with any Maven compatible Java IDE to build and run.
 
 The betting and gaming industry requires accurate detection of problematic play signals to protect players and maintain regulatory compliance. Late identification of at-risk players damages both player welfare and industry reputation. Traditional monitoring methods detect issues after harm occurs, leading to regulatory penalties and erosion of public trust.
 
@@ -203,24 +203,24 @@ Combine the demographic data, daily aggregates, and synthetic wagers to create t
   python analyze_betting_stats.py raw_dataset_II raw_dataset_I_demographics_data synthetic_output  betting_statistics
 ```
 - synthetic_output is previously generated file
-- betting_statistics if the output file. If you select different name you have to update the cell of the notebook which reads its data 
+- betting_statistics is the name of the output file. If you select different name, you have to update the cell of the notebook which reads its data. 
 
 ### 4. Upload to S3
 Upload the generated training dataset to your S3 bucket:
 ```bash
   aws s3 cp betting_statistics s3://your-bucket-name/training-data/
 ```
-Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code and you can get the name fro the AWS console
+Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code. You can get the name from the AWS console
 
 
 ## Running the Guidance
 
-As soon as the cdk code has been deployed on AWS, navigate to the SageMaker AI console. Select the responsible gaming domain and start the Jupyter notebook already deployed there. The notebook has the instructions step by step to train the model and deploy different inference endpoints serverless or provisioned to test it with your test data.
+As soon as the cdk code has been deployed on AWS, navigate to the SageMaker AI console. Select the responsible gaming domain and start the Jupyter notebook already deployed there. The notebook includes step-by-step instructions on how to train the model and deploy different inference endpoints (serverless or provisioned) to test it with your test data.
 
 
 ## Next Steps
 
-Steps that you can do to extend this Guidance:
+Further action you can take to extend this Guidance:
 1. You can use your own data to train the model
 2. Build a CI/CD Pipeline to train the model, monitor it and fine tune it
 3. Build batch or real-time inference endpoints to invoke the mode according to your specific use case
