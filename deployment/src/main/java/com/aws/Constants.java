@@ -32,21 +32,19 @@ public class Constants {
     static final String RESPONSIBLE_GAMING_DEFAULT_USER = "responsible-gaming-default-user";
     static final String STARTUP_SCRIPT = "#!/bin/bash\n" +
             "mkdir -p /home/sagemaker-user/notebooks\n" +
-            "aws s3 cp s3://%s/notebooks/ /home/sagemaker-user/notebooks/ --recursive\n" +
+            "aws s3 cp s3://%s/training_data/ /home/sagemaker-user/notebooks/ --recursive\n" +
             "chown -R sagemaker-user:users /home/sagemaker-user/notebooks/";
 
     static final String NOTEBOOK_TEMPLATE_FILE_PATH = "./src/main/resources/responsible_gaming_notebook_template.ipynb";
     static final String NOTEBOOK_FILE_PATH = "responsible_gaming_notebook.ipynb";
 
     static final String JUPYTER_LIFECYCLE_CONFIG = "jupyter-lifecycle-config";
-    static final String DEPLOY_RAW_DATA = "DeployRawData";
+    static final String DEPLOY_TRAINING_DATA = "DeployTrainingData";
     static final String DEPLOY_NOTEBOOK = "DeployNotebook";
-    static final String RAW_DATA_PATH = "raw_data";
-    static final String NOTEBOOKS_PATH = "notebooks";
+    static final String TRAINING_DATA_PATH = "training_data";
     static final String DEFAULT_SPACE = "default-space";
 
-    static final String NOTEBOOKS_FOLDER_PATH = "notebooks/";
-    static final String RAW_DATA_FOLDER_PATH = "raw_data/";
+    static final String TRAINING_DATA_FOLDER_PATH = "training_data/";
     static final String BUCKET_NAME_PLACEHOLDER = "$BUCKET";
 
     static final String AWS_SOLUTIONS_L_1 = "AwsSolutions-L1";
