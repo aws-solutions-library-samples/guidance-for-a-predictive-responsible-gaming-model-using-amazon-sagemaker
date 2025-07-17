@@ -246,3 +246,6 @@ In order to clean up the resources created do the following steps
 - [Mike Reaves](mailto:mreaves@amazon.com)
 - [Konstantina Mavrodimitraki](mailto:kmavrodi@amazon.com)
 - [Dimitrios Papageorgiou](mailto:dpapageo@mazon.com)
+
+## Attributions
+The dataset analyzed in this guidance was obtained from the [Transparency Project](http://www.thetransparencyproject.org/index.html), is a public data repository for privately-funded datasets, such as industry-funded data, specifically related to addictive behavior. The Division on Addiction of the Harvard Medical School created this repository to promote transparency for privately-funded science and better access to scientific information. The data originates from the study "Behavioral Characteristics of Internet Gamblers Who Trigger Corporate Responsible Gambling Interventions" and is publicly available at: http://www.thetransparencyproject.org/index.html 
