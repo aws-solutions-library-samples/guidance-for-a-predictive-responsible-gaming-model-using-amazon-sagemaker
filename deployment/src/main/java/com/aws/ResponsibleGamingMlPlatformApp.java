@@ -8,7 +8,7 @@ import software.amazon.awscdk.StackProps;
 
 public class ResponsibleGamingMlPlatformApp {
 
-    private static final String DESCRIPTION = "Guidance for a Predictive Responsible Gaming Model on Amazon SageMaker";
+    private static final String DESCRIPTION = "Guidance for a Predictive Responsible Gaming Model on Amazon SageMaker (SO9039)";
 
     public static void main(final String[] args) {
         App app = new App();

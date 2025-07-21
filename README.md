@@ -208,7 +208,7 @@ Combine the demographic data, daily aggregates, and synthetic wagers to create t
 ### 4. Upload to S3
 Upload the generated training dataset to your S3 bucket:
 ```bash
-  aws s3 cp betting_statistics s3://your-bucket-name/training-data/
+  aws s3 cp betting_statistics s3://your-bucket-name/training_data/
 ```
 Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code. You can get the name from the AWS console
 
