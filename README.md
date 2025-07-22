@@ -178,7 +178,7 @@ This Guidance uses aws-cdk. If you are using aws-cdk for first time, please perf
 
 * Open CloudFormation console and verify the status of the template with the name starting with xxxxxx.
 * If deployment is successful, you should see an active SageMaker Domain with the name starting with <xxxxx> in        the SageMaker AI console.
-*  Run the following CLI command to validate the deployment: ```aws cloudformation describe xxxxxxxxxxxxx```
+*  Run the following CLI command to validate the deployment: ```aws cloudformation describe-stacks --stack-name xxxxxxxxxxxxx```
 
 ## Data Preparation
 
@@ -210,7 +210,7 @@ Upload the generated training dataset to your S3 bucket:
 ```bash
   aws s3 cp betting_statistics s3://your-bucket-name/training_data/
 ```
-Note: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code. You can get the name from the AWS console
+**Note**: Replace `your-bucket-name` with your actual S3 bucket name where the model training data will be stored. It has already been created from the cdk code. You can get the name from the AWS console
 
 
 ## Running the Guidance
