@@ -12,7 +12,7 @@
         <cdk.version>2.179.0</cdk.version>
         <cdk.nag.version>2.35.25</cdk.nag.version>
         <constructs.version>[10.0.0,11.0.0)</constructs.version>
-        <log4j2.version>2.24.3</log4j2.version>
+        <log4j2.version>2.25.3</log4j2.version>
         <junit.version>5.7.1</junit.version>
     </properties>
 
